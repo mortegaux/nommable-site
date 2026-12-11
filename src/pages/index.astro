@@ -69,16 +69,16 @@ const features = [
 ];
 
 const providers = [
-  { name: 'OpenAI', desc: 'GPT text generation + gpt-image food photography' },
-  { name: 'Anthropic', desc: 'Claude for recipe generation and import' },
-  { name: 'Google Gemini', desc: 'Gemini 2.0 Flash text + Imagen 3 images' },
+  { name: 'OpenAI', desc: 'GPT-6 text + GPT-Image 2.6 food photography' },
+  { name: 'Anthropic', desc: 'Claude 5.5 for recipe generation and import' },
+  { name: 'Google Gemini', desc: 'Gemini 3.8 Flash text + Nano Banana images' },
   { name: 'Ollama', desc: 'Run local models — no API key needed' },
 ];
 
 const faqs = [
   {
     q: 'Is Nommable free?',
-    a: 'Yes. Nommable is MIT-licensed and self-hosted — run the core app forever with no subscription. AI is optional: you get free trial credits, then bring your own key or run a local model.',
+    a: 'Yes. Nommable is MIT-licensed and self-hosted — run the core app forever with no subscription. AI is optional: bring your own key for unlimited use, or run a local model for free.',
   },
   {
     q: 'Do I need AI to use it?',
@@ -98,7 +98,7 @@ const faqs = [
   },
   {
     q: 'Which AI providers work?',
-    a: 'OpenAI, Anthropic, and Google (Gemini / Imagen), plus local models through Ollama. Bring your own key for unlimited use.',
+    a: 'OpenAI, Anthropic, and Google (Gemini), plus local models through Ollama. Bring your own key for unlimited use.',
   },
 ];
 ---
@@ -179,9 +179,9 @@ const faqs = [
         <p class="eyebrow accent">AI, your way</p>
         <h2 class="section-title">Bring your own AI — or none at all</h2>
         <p class="section-lede">
-          Nommable works great without AI. New accounts get 10 free credits to try
-          recipe import, meal planning, and food photography. Want unlimited? Plug in
-          your own key or run a local model.
+          Nommable works great without AI. When you want AI, plug in your own
+          OpenAI, Anthropic, or Google key — or run a free local model with Ollama.
+          Unlimited use, no subscription.
         </p>
         <p class="ai-note">No subscription required. Your keys stay on your server.</p>
       </div>
