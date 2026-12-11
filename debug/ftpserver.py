@@ -39,6 +39,8 @@ from pyftpdlib.servers import FTPServer
 def make_server(port, tls):
     auth = DummyAuthorizer()
     auth.add_user("testuser", "testpass", "/tmp/ftproot", perm="elradfmwMT")
+    # Tricky password with ; and " to test lftp command-string quoting.
+    auth.add_user("tricky", 'p@ss;w"ord', "/tmp/ftproot", perm="elradfmwMT")
     if tls:
         handler = TLS_FTPHandler
         handler.certfile = CERT

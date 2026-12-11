@@ -1,5 +1,7 @@
-# Debug-only workflow: empirically test lftp invocation patterns against a
-# local test FTP server. No real credentials involved. Delete after use.
+# Debug-only workflow round 2: verify the -c command-string lftp pattern
+# (open embedded inside -c), failure exit codes, mirror path semantics,
+# explicit FTPS, and special-character password quoting.
+# No real credentials involved. Delete after use.
 name: Debug lftp behavior
 
 on: workflow_dispatch
@@ -20,102 +22,72 @@ jobs:
           python3 -m pip install --quiet pyftpdlib
           lftp --version
 
-      - name: Show lftp option docs
-        run: |
-          set +e
-          echo "=== lftp --help ==="
-          lftp --help 2>&1 | head -60
-          echo "=== settable vars matching fail/exit ==="
-          lftp -c "set -a" 2>&1 | grep -iE "fail|exit" | head -20
-
-      - name: Start local FTP servers
+      - name: Start local FTP servers and verify listening
         run: |
           nohup python3 debug/ftpserver.py > /tmp/ftpservers.log 2>&1 &
           sleep 4
           cat /tmp/ftpservers.log
+          ss -ltn | grep -E "2121|2122" || echo "PORTS NOT LISTENING"
 
-      - name: Variant A - site BEFORE -e flags (current deploy.yml pattern)
+      - name: Setup test dist
         run: |
-          set +e
-          mkdir -p /tmp/dist
-          echo "<h1>new site</h1>" > /tmp/dist/index.html
-          cd /tmp
-          echo "--- running ---"
-          time lftp -u "testuser,testpass" "ftp://127.0.0.1:2121" \
-            -e "set cmd:fail-exit true" \
-            -e "mirror -R /tmp/dist/ /" \
-            -e "quit" < /dev/null
-          echo "EXIT_A=$?"
-          echo "--- files in ftproot ---"
-          find /tmp/ftproot -type f
-          rm -rf /tmp/ftproot/*
-
-      - name: Variant B - -e flags BEFORE site (man page order)
-        run: |
-          set +e
-          cd /tmp
-          echo "--- running ---"
-          time lftp -u "testuser,testpass" \
-            -e "set cmd:fail-exit true" \
-            -e "mirror -R /tmp/dist/ /" \
-            -e "quit" \
-            "ftp://127.0.0.1:2121" < /dev/null
-          echo "EXIT_B=$?"
-          echo "--- files in ftproot ---"
-          find /tmp/ftproot -type f
-          rm -rf /tmp/ftproot/*
-
-      - name: Variant C - single -c with semicolons, site last
-        run: |
-          set +e
-          cd /tmp
-          echo "--- running ---"
-          time lftp -u "testuser,testpass" \
-            -c "set cmd:fail-exit true; mirror -R /tmp/dist/ /; quit" \
-            "ftp://127.0.0.1:2121" < /dev/null
-          echo "EXIT_C=$?"
-          echo "--- files in ftproot ---"
-          find /tmp/ftproot -type f
-          rm -rf /tmp/ftproot/*
-
-      - name: Variant D - explicit FTPS (ftp scheme + ssl-force) with -c
-        run: |
-          set +e
-          cd /tmp
-          echo "--- running ---"
-          time lftp -u "testuser,testpass" \
-            -c "set ftp:ssl-allow true; set ftp:ssl-force true; set ssl:verify-certificate no; set cmd:fail-exit true; mirror -R /tmp/dist/ /; quit" \
-            "ftp://127.0.0.1:2122" < /dev/null
-          echo "EXIT_D=$?"
-          echo "--- files in ftproot ---"
-          find /tmp/ftproot -type f
-          rm -rf /tmp/ftproot/*
-
-      - name: Variant E - trailing slash semantics (where do files land?)
-        run: |
-          set +e
           mkdir -p /tmp/dist/sub
+          echo "<h1>new site</h1>" > /tmp/dist/index.html
           echo "x" > /tmp/dist/sub/a.txt
+
+      - name: Variant G - -c mode, open inside, plain FTP
+        run: |
+          set +e
           cd /tmp
-          lftp -u "testuser,testpass" \
-            -c "set cmd:fail-exit true; mirror -R /tmp/dist/ /; quit" \
-            "ftp://127.0.0.1:2121" < /dev/null
-          echo "EXIT_E=$?"
-          echo "--- full ftproot tree ---"
+          echo "--- running ---"
+          time timeout 60 lftp -c "set ftp:ssl-allow true; set cmd:fail-exit true; open -u testuser,testpass ftp://127.0.0.1:2121; mirror -R /tmp/dist/ /; quit" < /dev/null
+          echo "EXIT_G=$?"
+          echo "--- files in ftproot ---"
           find /tmp/ftproot
           rm -rf /tmp/ftproot/*
 
-      - name: Variant F - failure behavior (mirror to nonexistent remote dir)
+      - name: Variant H - -c mode, explicit FTPS (ftp scheme + ssl-force)
         run: |
           set +e
           cd /tmp
-          echo "--- running (expect failure; checking exit code) ---"
-          lftp -u "testuser,testpass" \
-            -c "mirror -R /tmp/dist/ /nonexistent-dir/; quit" \
-            "ftp://127.0.0.1:2121" < /dev/null
-          echo "EXIT_F=$?"
-          echo "--- also: bad password ---"
-          lftp -u "testuser,WRONGPASS" \
-            -c "mirror -R /tmp/dist/ /; quit" \
-            "ftp://127.0.0.1:2121" < /dev/null
-          echo "EXIT_BADPW=$?"
+          echo "--- running ---"
+          time timeout 60 lftp -c "set ftp:ssl-allow true; set ftp:ssl-force true; set ssl:verify-certificate no; set cmd:fail-exit true; open -u testuser,testpass ftp://127.0.0.1:2122; mirror -R /tmp/dist/ /; quit" < /dev/null
+          echo "EXIT_H=$?"
+          echo "--- files in ftproot ---"
+          find /tmp/ftproot -type f
+          rm -rf /tmp/ftproot/*
+
+      - name: Variant I - bad password (must exit non-zero)
+        run: |
+          set +e
+          cd /tmp
+          timeout 60 lftp -c "set cmd:fail-exit true; open -u testuser,WRONGPASS ftp://127.0.0.1:2121; mirror -R /tmp/dist/ /; quit" < /dev/null
+          echo "EXIT_I=$?"
+
+      - name: Variant J - missing local source (must exit non-zero)
+        run: |
+          set +e
+          cd /tmp
+          timeout 60 lftp -c "set cmd:fail-exit true; open -u testuser,testpass ftp://127.0.0.1:2121; mirror -R /tmp/no-such-local/ /; quit" < /dev/null
+          echo "EXIT_J=$?"
+
+      - name: Variant K - webroot subdir shape (deploy.yml exact shape)
+        run: |
+          set +e
+          cd /tmp
+          timeout 60 lftp -c "set cmd:fail-exit true; open -u testuser,testpass ftp://127.0.0.1:2121; mirror -R /tmp/dist/ public_html/; quit" < /dev/null
+          echo "EXIT_K=$?"
+          echo "--- full tree (where did files land?) ---"
+          find /tmp/ftproot
+          rm -rf /tmp/ftproot/*
+
+      - name: Variant L - tricky password with ; and quotes
+        run: |
+          set +e
+          cd /tmp
+          TRICKY_PW='***'
+          timeout 60 lftp -c "set cmd:fail-exit true; open -u 'tricky','$TRICKY_PW' 'ftp://127.0.0.1:2121'; mirror -R /tmp/dist/ /; quit" < /dev/null
+          echo "EXIT_L=$?"
+          echo "--- files in ftproot ---"
+          find /tmp/ftproot -type f
+          rm -rf /tmp/ftproot/*
