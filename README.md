@@ -19,7 +19,7 @@ npm run preview  # serve the built dist/ locally
 
 ## Deployment
 
-Pushing to `main`, or running the workflow manually, triggers `.github/workflows/deploy.yml`. It builds the site and uploads `dist/` to the web host over FTP(S) using `lftp`. A final verification step confirms the live site is serving the new build before the run is allowed to pass.
+Pushing to `main`, or running the workflow manually, triggers `.github/workflows/deploy.yml`. It builds the site and uploads `dist/` to the web host over FTPS using [SamKirkland/FTP-Deploy-Action](https://github.com/SamKirkland/FTP-Deploy-Action) — the same action and pattern the [portfolio site](https://github.com/mortegaux/portfolio) uses. A final verification step confirms the live site is serving the new build before the run is allowed to pass.
 
 ### Required configuration
 
@@ -34,12 +34,11 @@ Add these under **Settings > Secrets and variables > Actions**:
 | `FTP_PASSWORD` | FTP or SFTP password |
 | `FTP_WEBROOT` | Target directory, usually `public_html` |
 
-**Variables** (optional, sensible defaults applied):
+**Variables** (optional):
 
 | Name | Default | Purpose |
 |---|---|---|
 | `FTP_PROTOCOL` | `ftps` | One of `ftps`, `ftp`, or `sftp` |
-| `FTP_SSL_VERIFY` | `no` | TLS certificate verification, `yes` or `no` |
 
 Credentials are never hardcoded and never logged. The upload does not delete existing files in the webroot, so anything else stored there is left untouched.
 

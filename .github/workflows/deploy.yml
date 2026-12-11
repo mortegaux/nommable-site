@@ -36,38 +36,13 @@ jobs:
       - name: Build static site
         run: npm run build
 
-      - name: Install lftp
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y lftp
-
-      - name: Deploy via FTP(S)
+      - name: Check required secrets
         env:
-          # Non-sensitive settings come from repo Variables (Settings ->
-          # Secrets and variables -> Actions -> Variables). Defaults are
-          # applied in the script below, so they may be left unset.
-          FTP_PROTOCOL: "${{ vars.FTP_PROTOCOL }}"
-          FTP_SSL_VERIFY: "${{ vars.FTP_SSL_VERIFY }}"
           # Credentials are Secrets. Never hardcode; never echo them.
           FTP_SERVER: "${{ secrets.FTP_SERVER }}"
           FTP_USERNAME: "${{ secrets.FTP_USERNAME }}"
           FTP_PASSWORD: "${{ secrets.FTP_PASSWORD }}"
-          FTP_WEBROOT: "${{ secrets.FTP_WEBROOT }}"
         run: |
-          # Defaults for optional settings. ${VAR:=default} is safe even if
-          # the Variable/Secret is unset or empty.
-          : "${FTP_PROTOCOL:=ftps}"
-          : "${FTP_SSL_VERIFY:=no}"
-          : "${FTP_WEBROOT:=public_html}"
-
-          # Map protocol -> whether TLS must be forced.
-          case "$FTP_PROTOCOL" in
-            ftps) SSL_FORCE=true ;;
-            ftp)  SSL_FORCE=false ;;
-            sftp) SSL_FORCE=false ;;
-            *) echo "::error::Unknown FTP_PROTOCOL '$FTP_PROTOCOL' (use ftps, ftp, or sftp)"; exit 1 ;;
-          esac
-
           # Fail fast with a clear message if a required secret is missing.
           missing=""
           [ -n "$FTP_SERVER" ]   || missing="$missing FTP_SERVER"
@@ -78,18 +53,23 @@ jobs:
             exit 1
           fi
 
-          # Mirror the built site into the webroot. No --delete on purpose: we only
-          # add/overwrite, so anything else in the webroot (e.g. .well-known for
-          # email/ACME) is left untouched. cmd:fail-exit makes a failed transfer
-          # exit non-zero instead of silently succeeding. "< /dev/null" + trailing
-          # quit keep lftp from waiting on stdin in CI.
-          lftp -u "$FTP_USERNAME,$FTP_PASSWORD" "$FTP_PROTOCOL://$FTP_SERVER" \
-            -e "set ftp:ssl-allow true" \
-            -e "set ftp:ssl-force $SSL_FORCE" \
-            -e "set ssl:verify-certificate $FTP_SSL_VERIFY" \
-            -e "set cmd:fail-exit true" \
-            -e "mirror -R dist/ $FTP_WEBROOT/" \
-            -e "quit" < /dev/null
+      # Same action and pattern as the portfolio repo: the standard Astro ->
+      # Namecheap FTP deploy. Wraps lftp with sane defaults: explicit FTPS on
+      # port 21, lenient certificate checking, and add/overwrite only (never
+      # deletes anything else in the webroot, e.g. .well-known for ACME/email).
+      - name: Deploy via FTP(S)
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          # Remote webroot; falls back to the FTP home directory if unset.
+          server-dir: ${{ secrets.FTP_WEBROOT || './' }}
+          local-dir: ./dist/
+          # Explicit FTPS by default; the FTP_PROTOCOL repo Variable can
+          # override to 'ftp' or 'sftp' if ever needed.
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          port: 21
 
       - name: Verify deployment
         run: |
