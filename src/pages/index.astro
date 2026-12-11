@@ -1,0 +1,263 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const githubUrl = 'https://github.com/mortegaux/nommable';
+const wikiUrl = 'https://github.com/mortegaux/nommable/wiki';
+const deployUrl = 'https://github.com/mortegaux/nommable/blob/main/DEPLOYMENT.md';
+
+const features = [
+  {
+    img: '/screenshots/recipes.webp',
+    alt: 'Nommable recipe library showing a grid of saved recipes with photos and collection tags',
+    title: 'A recipe box that remembers',
+    body: 'Save recipes from anywhere, organize them into collections, and always know what to cook next. No more shoeboxes of index cards or forty open browser tabs.',
+    points: [
+      'Clip recipes from a URL or pasted text',
+      'Collections, tags, and full-text search',
+      "See which meals use what's already in your pantry",
+    ],
+    reverse: false,
+  },
+  {
+    img: '/screenshots/recipe-detail.webp',
+    alt: 'A Nommable recipe detail page with ingredients, steps, and the imported source',
+    title: 'Clip any recipe from the web',
+    body: 'Paste a link or raw text and Nommable extracts the ingredients and steps into a clean, editable recipe — with fallbacks for stubborn sites and AI assistance when you want it.',
+    points: [
+      'URL and text import with smart fallbacks',
+      'Optional AI-assisted extraction',
+      'Edit everything before it joins your library',
+    ],
+    reverse: true,
+  },
+  {
+    img: '/screenshots/pantry.webp',
+    alt: 'Nommable pantry inventory listing ingredients with quantities and expiry dates',
+    title: "Know what's in your kitchen",
+    body: 'Track your pantry and fridge, get a nudge before things expire, and cook from what you already have instead of buying more.',
+    points: [
+      'Pantry inventory with expiry tracking',
+      '"Uses N of M ingredients" badges on recipes',
+      'Low-stock alerts so nothing spoils',
+    ],
+    reverse: false,
+  },
+  {
+    img: '/screenshots/meal-plans.webp',
+    alt: 'Nommable weekly meal plan calendar with meals placed into day slots',
+    title: 'Plan the week in minutes',
+    body: 'Drag meals into slots, reuse templates for the dishes you make on repeat, and let the grocery list build itself.',
+    points: [
+      'Weekly planner with drag-and-drop slots',
+      'Reusable meal templates',
+      'Shopping list generated from the plan',
+    ],
+    reverse: true,
+  },
+  {
+    img: '/screenshots/shopping-lists.webp',
+    alt: 'Nommable shopping list with ingredients grouped into grocery store categories',
+    title: 'Grocery lists that sort themselves',
+    body: 'Ingredients drop into the right aisle automatically, so you make one pass through the store and forget nothing.',
+    points: [
+      'Automatic grocery-category sorting',
+      'Built from your meal plan and recipes',
+      'Check things off as you shop',
+    ],
+    reverse: false,
+  },
+];
+
+const providers = [
+  { name: 'OpenAI', desc: 'GPT text generation + gpt-image food photography' },
+  { name: 'Anthropic', desc: 'Claude for recipe generation and import' },
+  { name: 'Google Gemini', desc: 'Gemini 2.0 Flash text + Imagen 3 images' },
+  { name: 'Ollama', desc: 'Run local models — no API key needed' },
+];
+
+const faqs = [
+  {
+    q: 'Is Nommable free?',
+    a: 'Yes. Nommable is MIT-licensed and self-hosted — run the core app forever with no subscription. AI is optional: you get free trial credits, then bring your own key or run a local model.',
+  },
+  {
+    q: 'Do I need AI to use it?',
+    a: 'No. Recipes, meal plans, pantry, and shopping lists all work without AI. AI import-assist, generation, and food photography are optional and can run on your own keys or a local Ollama model.',
+  },
+  {
+    q: 'What do I need to run it?',
+    a: 'Any machine that runs Docker — a Raspberry Pi, a spare laptop, or a small VPS. One container and a data folder; the setup wizard creates your admin account on first run.',
+  },
+  {
+    q: 'Where does my data live?',
+    a: 'On your server, in a SQLite file (/data/nommable.db) that you control. Back it up like any file you care about.',
+  },
+  {
+    q: 'Can I share with family?',
+    a: 'Yes — invite users, share recipes with public links, and keep a shared or private library depending on your settings.',
+  },
+  {
+    q: 'Which AI providers work?',
+    a: 'OpenAI, Anthropic, and Google (Gemini / Imagen), plus local models through Ollama. Bring your own key for unlimited use.',
+  },
+];
+---
+
+<Layout>
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="container hero-inner">
+      <p class="eyebrow">Open source &middot; Self-hosted &middot; MIT</p>
+      <h1>What's for dinner? <span class="accent-word">Solved.</span></h1>
+      <p class="lede">
+        Nommable is an open-source, self-hosted recipe manager with meal planning,
+        pantry tracking, and shopping lists that sort themselves — running on your
+        own server, with AI when you want it.
+      </p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary btn-lg" href={githubUrl}>Get started</a>
+        <a class="btn btn-ghost btn-lg" href="#features">See it in action</a>
+      </div>
+      <p class="hero-note">MIT-licensed &middot; Runs on a Raspberry Pi &middot; Works with or without AI</p>
+
+      <div class="hero-shot">
+        <div class="window">
+          <div class="window-bar" aria-hidden="true">
+            <span class="window-dot"></span>
+            <span class="window-dot"></span>
+            <span class="window-dot"></span>
+            <span class="window-url">Nommable</span>
+          </div>
+          <img
+            src="/screenshots/dashboard.webp"
+            alt="Nommable dashboard showing recent recipes, this week's meal plan, and a pantry overview"
+            width="1440"
+            height="900"
+            fetchpriority="high"
+          />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FEATURES ============ -->
+  <section class="section" id="features">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Features</p>
+        <h2 class="section-title">Everything your kitchen needs, in one place</h2>
+        <p class="section-lede">
+          Recipes, meal plans, pantry, and shopping lists — connected, so a change in
+          one place ripples through the rest.
+        </p>
+      </div>
+
+      {features.map((f) => (
+        <div class={`feature-row${f.reverse ? ' reverse' : ''}`}>
+          <div class="feature-media">
+            <div class="shot">
+              <img src={f.img} alt={f.alt} width="1440" height="900" loading="lazy" />
+            </div>
+          </div>
+          <div class="feature-copy">
+            <h3>{f.title}</h3>
+            <p>{f.body}</p>
+            <ul class="feature-list">
+              {f.points.map((p) => <li>{p}</li>)}
+            </ul>
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <!-- ============ AI ============ -->
+  <section class="section section-alt" id="ai">
+    <div class="container ai-grid">
+      <div class="ai-copy">
+        <p class="eyebrow accent">AI, your way</p>
+        <h2 class="section-title">Bring your own AI — or none at all</h2>
+        <p class="section-lede">
+          Nommable works great without AI. New accounts get 10 free credits to try
+          recipe import, meal planning, and food photography. Want unlimited? Plug in
+          your own key or run a local model.
+        </p>
+        <p class="ai-note">No subscription required. Your keys stay on your server.</p>
+      </div>
+      <div class="ai-panel card">
+        <h3 class="ai-panel-title">Supported providers</h3>
+        <ul class="provider-list">
+          {providers.map((p) => (
+            <li class="provider-row">
+              <span class="provider-name">{p.name}</span>
+              <span class="provider-desc">{p.desc}</span>
+            </li>
+          ))}
+        </ul>
+        <p class="ai-panel-foot">Unlimited use with your own API key.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SELF-HOSTING ============ -->
+  <section class="section" id="self-hosting">
+    <div class="container host-grid">
+      <div class="host-copy">
+        <p class="eyebrow">Self-hosting</p>
+        <h2 class="section-title">Your recipes stay yours</h2>
+        <p class="section-lede">
+          Nommable runs as a single Docker container on hardware you control — a
+          Raspberry Pi, a spare laptop, a cheap VPS. No accounts phoning home, no
+          lock-in.
+        </p>
+        <ul class="feature-list host-list">
+          <li>One container, one volume, one port</li>
+          <li>SQLite database you own and can back up</li>
+          <li>Runs on a Pi, a VPS, or any Docker host</li>
+        </ul>
+      </div>
+      <div class="host-code">
+        <pre class="codeblock"><span class="cmt"># clone, add two secrets, go</span>
+<span class="cmd">git clone</span> https://github.com/mortegaux/nommable.git
+<span class="cmd">cd</span> nommable
+<span class="cmd">cp</span> .env.example .env  <span class="cmt"># set BETTER_AUTH_SECRET + ENCRYPTION_KEY</span>
+<span class="cmd">docker compose</span> up -d</pre>
+        <p class="host-note">
+          First run opens a setup wizard to create your admin account. Full guide in
+          <a href={deployUrl}>DEPLOYMENT.md</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section class="section section-alt" id="faq">
+    <div class="container faq-wrap">
+      <div class="section-head center">
+        <p class="eyebrow">FAQ</p>
+        <h2 class="section-title">Questions, answered</h2>
+      </div>
+      <div class="faq-list">
+        {faqs.map((f) => (
+          <details class="faq-item">
+            <summary>{f.q}</summary>
+            <div class="faq-body"><p>{f.a}</p></div>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FINAL CTA ============ -->
+  <section class="section final-cta">
+    <div class="container final-cta-inner">
+      <h2>Ready to solve dinner?</h2>
+      <p>Self-host Nommable tonight, or star the repo and keep an eye on it.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary btn-lg" href={githubUrl}>Get started</a>
+        <a class="btn btn-ghost btn-lg" href={wikiUrl}>Read the docs</a>
+      </div>
+    </div>
+  </section>
+</Layout>

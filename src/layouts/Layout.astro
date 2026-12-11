@@ -1,0 +1,103 @@
+---
+// Layout shell: self-hosted fonts, SEO/OG meta, sticky nav, footer.
+import '@fontsource/varela-round';
+import '@fontsource-variable/nunito-sans';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const {
+  title = 'Nommable — self-hosted recipe manager, meal planner & pantry',
+  description = 'Nommable is an open-source, self-hosted recipe manager with meal planning, pantry tracking, and shopping lists that sort themselves. Bring your own AI or run it fully local.',
+} = Astro.props;
+
+const year = new Date().getFullYear();
+const githubUrl = 'https://github.com/mortegaux/nommable';
+const wikiUrl = 'https://github.com/mortegaux/nommable/wiki';
+const issuesUrl = 'https://github.com/mortegaux/nommable/issues';
+const licenseUrl = 'https://github.com/mortegaux/nommable/blob/main/LICENSE';
+
+const navLinks = [
+  { href: '#features', label: 'Features' },
+  { href: '#ai', label: 'AI' },
+  { href: '#self-hosting', label: 'Self-hosting' },
+  { href: '#faq', label: 'FAQ' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href="https://nommable.eat/" />
+    <meta name="theme-color" content="#FCF5E4" />
+    <link rel="icon" type="image/png" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Nommable" />
+    <meta property="og:title" content="Nommable — your kitchen, organized" />
+    <meta property="og:description" content="Open-source, self-hosted recipe manager with meal planning, pantry tracking & shopping lists that sort themselves." />
+    <meta property="og:url" content="https://nommable.eat/" />
+    <meta property="og:image" content="https://nommable.eat/screenshots/dashboard.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-nav">
+      <div class="container nav-inner">
+        <a class="brand" href="/" aria-label="Nommable — home">
+          <img src="/logo.png" alt="" width="32" height="32" />
+          <span>Nommable</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary">
+          {navLinks.map((l) => <a href={l.href}>{l.label}</a>)}
+        </nav>
+        <a class="btn btn-primary nav-cta" href={githubUrl}>Get started</a>
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <a class="brand footer-logo" href="/" aria-label="Nommable — home">
+            <img src="/logo.png" alt="" width="36" height="36" />
+            <span>Nommable</span>
+          </a>
+          <p class="footer-tag">Open-source, self-hosted recipe management. Your kitchen, organized.</p>
+        </div>
+        <nav class="footer-col" aria-label="Product">
+          <h2 class="footer-head">Product</h2>
+          <a href="#features">Features</a>
+          <a href="#ai">AI</a>
+          <a href="#self-hosting">Self-hosting</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+        <nav class="footer-col" aria-label="Project">
+          <h2 class="footer-head">Project</h2>
+          <a href={githubUrl}>GitHub</a>
+          <a href={wikiUrl}>Wiki</a>
+          <a href={issuesUrl}>Issues</a>
+        </nav>
+        <nav class="footer-col" aria-label="Legal">
+          <h2 class="footer-head">Legal</h2>
+          <a href={licenseUrl}>MIT License</a>
+        </nav>
+      </div>
+      <div class="container footer-bottom">
+        <p>&copy; {year} Nommable contributors &middot; MIT-licensed</p>
+        <p class="footer-made">Built with care for people who cook.</p>
+      </div>
+    </footer>
+  </body>
+</html>
