@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@fontsource-variable/nunito-sans": "^5.3.1",
-    "@fontsource/varela-round": "^5.3.1",
+    "@fontsource-variable/outfit": "^5.3.1",
     "astro": "^7.5.0"
   }
 }
