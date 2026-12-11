@@ -63,8 +63,9 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          # Remote webroot; falls back to the FTP home directory if unset.
-          server-dir: ${{ secrets.FTP_WEBROOT || './' }}
+          # Deploy straight into the FTP account's home directory: on this
+          # host the FTP root IS the domain's document root (no public_html).
+          server-dir: './'
           local-dir: ./dist/
           # Explicit FTPS by default; the FTP_PROTOCOL repo Variable can
           # override to 'ftp' or 'sftp' if ever needed.

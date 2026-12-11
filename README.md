@@ -32,7 +32,6 @@ Add these under **Settings > Secrets and variables > Actions**:
 | `FTP_SERVER` | Hostname of your web host |
 | `FTP_USERNAME` | FTP or SFTP username |
 | `FTP_PASSWORD` | FTP or SFTP password |
-| `FTP_WEBROOT` | Target directory, usually `public_html` |
 
 **Variables** (optional):
 
