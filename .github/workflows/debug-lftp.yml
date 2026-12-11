@@ -1,0 +1,121 @@
+# Debug-only workflow: empirically test lftp invocation patterns against a
+# local test FTP server. No real credentials involved. Delete after use.
+name: Debug lftp behavior
+
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install lftp and pyftpdlib
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lftp
+          python3 -m pip install --quiet pyftpdlib
+          lftp --version
+
+      - name: Show lftp option docs
+        run: |
+          set +e
+          echo "=== lftp --help ==="
+          lftp --help 2>&1 | head -60
+          echo "=== settable vars matching fail/exit ==="
+          lftp -c "set -a" 2>&1 | grep -iE "fail|exit" | head -20
+
+      - name: Start local FTP servers
+        run: |
+          nohup python3 debug/ftpserver.py > /tmp/ftpservers.log 2>&1 &
+          sleep 4
+          cat /tmp/ftpservers.log
+
+      - name: Variant A - site BEFORE -e flags (current deploy.yml pattern)
+        run: |
+          set +e
+          mkdir -p /tmp/dist
+          echo "<h1>new site</h1>" > /tmp/dist/index.html
+          cd /tmp
+          echo "--- running ---"
+          time lftp -u "testuser,testpass" "ftp://127.0.0.1:2121" \
+            -e "set cmd:fail-exit true" \
+            -e "mirror -R /tmp/dist/ /" \
+            -e "quit" < /dev/null
+          echo "EXIT_A=$?"
+          echo "--- files in ftproot ---"
+          find /tmp/ftproot -type f
+          rm -rf /tmp/ftproot/*
+
+      - name: Variant B - -e flags BEFORE site (man page order)
+        run: |
+          set +e
+          cd /tmp
+          echo "--- running ---"
+          time lftp -u "testuser,testpass" \
+            -e "set cmd:fail-exit true" \
+            -e "mirror -R /tmp/dist/ /" \
+            -e "quit" \
+            "ftp://127.0.0.1:2121" < /dev/null
+          echo "EXIT_B=$?"
+          echo "--- files in ftproot ---"
+          find /tmp/ftproot -type f
+          rm -rf /tmp/ftproot/*
+
+      - name: Variant C - single -c with semicolons, site last
+        run: |
+          set +e
+          cd /tmp
+          echo "--- running ---"
+          time lftp -u "testuser,testpass" \
+            -c "set cmd:fail-exit true; mirror -R /tmp/dist/ /; quit" \
+            "ftp://127.0.0.1:2121" < /dev/null
+          echo "EXIT_C=$?"
+          echo "--- files in ftproot ---"
+          find /tmp/ftproot -type f
+          rm -rf /tmp/ftproot/*
+
+      - name: Variant D - explicit FTPS (ftp scheme + ssl-force) with -c
+        run: |
+          set +e
+          cd /tmp
+          echo "--- running ---"
+          time lftp -u "testuser,testpass" \
+            -c "set ftp:ssl-allow true; set ftp:ssl-force true; set ssl:verify-certificate no; set cmd:fail-exit true; mirror -R /tmp/dist/ /; quit" \
+            "ftp://127.0.0.1:2122" < /dev/null
+          echo "EXIT_D=$?"
+          echo "--- files in ftproot ---"
+          find /tmp/ftproot -type f
+          rm -rf /tmp/ftproot/*
+
+      - name: Variant E - trailing slash semantics (where do files land?)
+        run: |
+          set +e
+          mkdir -p /tmp/dist/sub
+          echo "x" > /tmp/dist/sub/a.txt
+          cd /tmp
+          lftp -u "testuser,testpass" \
+            -c "set cmd:fail-exit true; mirror -R /tmp/dist/ /; quit" \
+            "ftp://127.0.0.1:2121" < /dev/null
+          echo "EXIT_E=$?"
+          echo "--- full ftproot tree ---"
+          find /tmp/ftproot
+          rm -rf /tmp/ftproot/*
+
+      - name: Variant F - failure behavior (mirror to nonexistent remote dir)
+        run: |
+          set +e
+          cd /tmp
+          echo "--- running (expect failure; checking exit code) ---"
+          lftp -u "testuser,testpass" \
+            -c "mirror -R /tmp/dist/ /nonexistent-dir/; quit" \
+            "ftp://127.0.0.1:2121" < /dev/null
+          echo "EXIT_F=$?"
+          echo "--- also: bad password ---"
+          lftp -u "testuser,WRONGPASS" \
+            -c "mirror -R /tmp/dist/ /; quit" \
+            "ftp://127.0.0.1:2121" < /dev/null
+          echo "EXIT_BADPW=$?"
